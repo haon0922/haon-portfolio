@@ -7,9 +7,8 @@
   <meta name="description" content="사람의 마음을 밝히는 디자이너 김하온의 포트폴리오.">
   <title>KIM HAON — PORTFOLION</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23888888' d='M16 0 20 12 32 16 20 20 16 32 12 20 0 16 12 12Z'/%3E%3C/svg%3E">
-  <link rel="preload" href="assets/wordmark-hd.png" as="image">
-  <link rel="stylesheet" href="style.css?v=replay4">
-  <script src="app.js?v=replay4" defer></script>
+  <link rel="stylesheet" href="style.css?v=about-toggle1">
+  <script src="app.js?v=about-toggle1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -24,17 +23,21 @@
     </nav>
   </header>
   <main>
-    <section id="home" class="hero" aria-label="PORTFOLION">
+    <section id="home" class="hero" aria-label="김하온 포트폴리오">
       <div class="hero-title">
-        <h1 class="wordmark"><span class="sr-only">PORTFOLI</span></h1>
+        <h1 class="hero-name">I’M KIMHAON</h1>
         <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="화이트 모드로 전환">
           <span class="switch-knob"></span>
         </button>
       </div>
+      <div class="hero-caption">
+        <p>PORTFOLIO</p>
+        <p>©2026</p>
+      </div>
     </section>
 
     <section id="about" class="about section">
-      <h2 class="intro reveal">사람의 마음을 밝히는<br>디자이너 김하온입니다</h2>
+      <h2 class="intro reveal" aria-label="사람의 마음을 밝히는 디자이너 김하온입니다"><span class="intro-line">사람의 마음을 밝히는<button class="theme-switch intro-theme-switch" type="button" role="switch" aria-checked="false" aria-label="화이트 모드로 전환"><span class="switch-knob"></span></button></span><br>디자이너 김하온입니다</h2>
       <div class="profile">
         <img class="portrait reveal" src="assets/portrait-hd.jpeg" alt="디자이너 김하온 프로필 사진" width="70" height="96">
         <div class="profile-details reveal" role="img" aria-label="김하온 KIM HA ON. +82 010 4555 9768. haon0922@naver.com. 계원예술대학교 졸업 2027.02. 원미고등학교 졸업 2025.01. 2026 졸업심사 PT상 수상. 32회 국제 커뮤니케이션 디자인 출품. 61회 대한민국디자인전람회 출품. Illustrator, Photoshop, After effect, Figma, Blender, Unity."></div>
@@ -77,18 +80,11 @@
   </main>
 
   <footer id="contact" class="contact" aria-label="Contact">
-    <div class="contact-label"><span aria-hidden="true">+</span> Contact</div>
-    <div class="lamp-wrap"><img class="lamp" src="assets/lamp-hd.png" alt="실버 버섯 모양 테이블 조명" width="244" height="289" loading="lazy"></div>
-    <h2 class="contact-name">KIM HAON<br>PORTFOLION</h2>
-    <p class="copyright">©2026</p>
-    <div class="socials" aria-label="소셜 채널">
-      <span>Instagram <span aria-hidden="true">↗</span></span>
-      <span>Behance <span aria-hidden="true">↗</span></span>
-    </div>
-    <address class="contact-address">
-      <a href="tel:+821045559768">82+ 010 4555 9768</a>
-      <a href="mailto:haon0922@naver.com">haon0922@naver.com</a>
-    </address>
+    <img class="contact-artwork" src="assets/contact.png"
+      alt="Contact. KIMHAON PORTFOLIO. ©2026. Instagram, Behance. 전화 82+ 010 4555 9768. 이메일 haon0922@naver.com."
+      width="2048" height="625" loading="lazy">
+    <a class="contact-phone" href="tel:+821045559768" aria-label="김하온에게 전화하기, 010 4555 9768"></a>
+    <a class="contact-email" href="mailto:haon0922@naver.com" aria-label="김하온에게 이메일 보내기, haon0922@naver.com"></a>
   </footer>
 </body>
 </html>

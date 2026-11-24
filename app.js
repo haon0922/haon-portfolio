@@ -1,16 +1,65 @@
 'use strict';
 
 const root = document.documentElement;
-const toggle = document.querySelector('.theme-switch');
+const themeToggles = document.querySelectorAll('.theme-switch');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-toggle.addEventListener('click', () => {
-  const light = root.dataset.theme !== 'light';
+let themeChanging = false;
+
+function setTheme(light) {
   root.dataset.theme = light ? 'light' : 'dark';
-  toggle.setAttribute('aria-checked', String(light));
-  toggle.setAttribute('aria-label', light ? '다크 모드로 전환' : '화이트 모드로 전환');
+  themeToggles.forEach(toggle => {
+    toggle.setAttribute('aria-checked', String(light));
+    toggle.setAttribute('aria-label', light ? '다크 모드로 전환' : '화이트 모드로 전환');
+  });
   document.querySelector('meta[name="theme-color"]').content = light ? '#f0f0f0' : '#101010';
-});
+}
+
+async function changeTheme(event) {
+  const toggle = event.currentTarget;
+  if (themeChanging) return;
+  const light = root.dataset.theme !== 'light';
+  if (motion.matches || !document.startViewTransition) {
+    setTheme(light);
+    return;
+  }
+
+  // Both pointer and keyboard activation reveal from the toggle's center.
+  const rect = toggle.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  themeChanging = true;
+  root.classList.add('theme-changing');
+  const transition = document.startViewTransition(() => setTheme(light));
+  try {
+    await transition.ready;
+    const reveal = root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      {
+        duration: 1100,
+        easing: 'cubic-bezier(.4,0,.2,1)',
+        fill: 'both',
+        pseudoElement: '::view-transition-new(root)'
+      }
+    );
+    await reveal.finished;
+    await transition.finished;
+  } catch {
+    // A skipped snapshot still completes the requested theme change.
+    transition.skipTransition();
+    setTheme(light);
+  } finally {
+    root.classList.remove('theme-changing');
+    themeChanging = false;
+  }
+}
+
+themeToggles.forEach(toggle => toggle.addEventListener('click', changeTheme));
 
 document.querySelectorAll('a[href^="#"]').forEach(link => {
   link.addEventListener('click', event => {
@@ -52,8 +101,6 @@ if ('IntersectionObserver' in window && !motion.matches) {
 
 const heroTitle = document.querySelector('.hero-title');
 const hero = document.querySelector('.hero');
-const footer = document.querySelector('.contact');
-const lamp = document.querySelector('.lamp-wrap');
 let frame = 0;
 function paintScroll() {
   frame = 0;
@@ -61,12 +108,7 @@ function paintScroll() {
   if (window.scrollY < hero.offsetHeight) {
     heroTitle.style.setProperty('--hero-drift', Math.min(window.scrollY * .14, 110) + 'px');
   }
-  const rect = footer.getBoundingClientRect();
-  if (rect.top < window.innerHeight && rect.bottom > 0) {
-    const progress = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / Math.min(window.innerHeight, rect.height)));
-    lamp.style.setProperty('--lamp-drift', (1 - progress) * 26 + 'px');
-    lamp.style.setProperty('--lamp-rotate', (1 - progress) * -2 + 'deg');
-  }
+
 }
 function scheduleScroll() { if (!frame) frame = requestAnimationFrame(paintScroll); }
 window.addEventListener('scroll', scheduleScroll, { passive: true });
