@@ -9,16 +9,20 @@ let themeChanging = false;
 function setTheme(light) {
   root.dataset.theme = light ? 'light' : 'dark';
   themeToggles.forEach(toggle => {
+    toggle.style.removeProperty('--drag-position');
     toggle.setAttribute('aria-checked', String(light));
     toggle.setAttribute('aria-label', light ? '다크 모드로 전환' : '화이트 모드로 전환');
   });
   document.querySelector('meta[name="theme-color"]').content = light ? '#f0f0f0' : '#101010';
+  syncCursorLight();
 }
 
-async function changeTheme(event) {
-  const toggle = event.currentTarget;
+async function changeTheme(toggle, light) {
   if (themeChanging) return;
-  const light = root.dataset.theme !== 'light';
+  if (light === (root.dataset.theme === 'light')) {
+    toggle.style.removeProperty('--drag-position');
+    return;
+  }
   if (motion.matches || !document.startViewTransition) {
     setTheme(light);
     return;
@@ -59,7 +63,145 @@ async function changeTheme(event) {
   }
 }
 
-themeToggles.forEach(toggle => toggle.addEventListener('click', changeTheme));
+function setupThemeToggle(toggle) {
+  let drag = null;
+  let suppressClick = false;
+
+  function dragProgress(event) {
+    const distance = event.clientX - drag.startX;
+    return Math.min(1, Math.max(0, drag.startProgress + distance / drag.travel));
+  }
+
+  function clearDrag() {
+    const pointerId = drag.pointerId;
+    drag = null;
+    toggle.classList.remove('is-dragging');
+    if (toggle.hasPointerCapture(pointerId)) toggle.releasePointerCapture(pointerId);
+  }
+
+  toggle.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || themeChanging || drag) return;
+    suppressClick = false;
+    const track = toggle.getBoundingClientRect();
+    const knob = toggle.querySelector('.switch-knob').getBoundingClientRect();
+    drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startProgress: root.dataset.theme === 'light' ? 1 : 0,
+      travel: Math.max(1, track.width * .88 - knob.width),
+      moved: false
+    };
+    toggle.setPointerCapture(event.pointerId);
+  });
+
+  toggle.addEventListener('pointermove', event => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (Math.abs(event.clientX - drag.startX) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    event.preventDefault();
+    toggle.classList.add('is-dragging');
+    toggle.style.setProperty('--drag-position', `${dragProgress(event) * 136}%`);
+  });
+
+  toggle.addEventListener('pointerup', event => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const moved = drag.moved || Math.abs(event.clientX - drag.startX) > 4;
+    const light = dragProgress(event) >= .5;
+    clearDrag();
+    if (!moved) return;
+    // A completed drag must not also trigger the button's native click.
+    suppressClick = true;
+    changeTheme(toggle, light);
+  });
+
+  function cancelDrag(event) {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    clearDrag();
+    toggle.style.removeProperty('--drag-position');
+    suppressClick = true;
+  }
+  toggle.addEventListener('pointercancel', cancelDrag);
+  toggle.addEventListener('lostpointercapture', cancelDrag);
+
+  toggle.addEventListener('click', event => {
+    if (suppressClick && event.detail !== 0) {
+      suppressClick = false;
+      event.preventDefault();
+      return;
+    }
+    suppressClick = false;
+    changeTheme(toggle, root.dataset.theme !== 'light');
+  });
+
+  toggle.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    if (drag) return;
+    changeTheme(toggle, event.key === 'ArrowRight');
+  });
+}
+
+themeToggles.forEach(setupThemeToggle);
+
+const cursorLight = document.body;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+let pointerPresent = false;
+let pointerX = 0;
+let pointerY = 0;
+let lightX = 0;
+let lightY = 0;
+let lightFrame = 0;
+
+function paintCursorLight() {
+  lightFrame = 0;
+  const easing = motion.matches ? 1 : .2;
+  lightX += (pointerX - lightX) * easing;
+  lightY += (pointerY - lightY) * easing;
+  cursorLight.style.setProperty('--light-x', `${lightX}px`);
+  cursorLight.style.setProperty('--light-y', `${lightY}px`);
+  if (Math.abs(pointerX - lightX) + Math.abs(pointerY - lightY) > .2) {
+    lightFrame = requestAnimationFrame(paintCursorLight);
+  }
+}
+
+function syncCursorLight() {
+  const active = pointerPresent && finePointer.matches && root.dataset.theme === 'light';
+  if (!active) {
+    cursorLight.classList.remove('cursor-light-active');
+    cancelAnimationFrame(lightFrame);
+    lightFrame = 0;
+    return;
+  }
+  if (!cursorLight.classList.contains('cursor-light-active')) {
+    lightX = pointerX;
+    lightY = pointerY;
+    cursorLight.style.setProperty('--light-x', `${lightX}px`);
+    cursorLight.style.setProperty('--light-y', `${lightY}px`);
+    cursorLight.classList.add('cursor-light-active');
+  }
+  if (!lightFrame) lightFrame = requestAnimationFrame(paintCursorLight);
+}
+
+function trackLightPointer(event) {
+  if (event.pointerType === 'touch') return;
+  pointerPresent = true;
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+  syncCursorLight();
+}
+
+function hideCursorLight() {
+  pointerPresent = false;
+  syncCursorLight();
+}
+window.addEventListener('pointermove', trackLightPointer, { passive: true });
+window.addEventListener('pointerdown', trackLightPointer, { passive: true });
+document.addEventListener('pointerleave', hideCursorLight);
+window.addEventListener('blur', hideCursorLight);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hideCursorLight();
+});
+finePointer.addEventListener('change', syncCursorLight);
 
 document.querySelectorAll('a[href^="#"]').forEach(link => {
   link.addEventListener('click', event => {
