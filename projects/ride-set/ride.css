@@ -1,0 +1,12 @@
+@font-face { font-family:"Essay Sans"; src:url('../typography/assets/PretendardVariable.woff2') format('woff2'); font-weight:100 900; font-style:normal; font-display:swap; }
+@font-face { font-family:"Ride SUIT"; src:url('assets/SUIT-Variable.woff2') format('woff2'); font-weight:100 900; font-style:normal; font-display:swap; }
+@font-face { font-family:"Ride Orbitron"; src:url('assets/Orbitron-Regular.ttf') format('truetype'); font-weight:400; font-style:normal; font-display:swap; }
+body { background:var(--bg); transition:none; }
+.site-header { background:var(--bg); color:var(--fg); transition:none; }
+.work-detail { padding:6.5vw 3vw 0; background:var(--bg); }
+.ride-frame { position:relative; width:100%; aspect-ratio:1920/24885; overflow:hidden; }
+.ride-frame:not(.is-ready) .ride-canvas { visibility:hidden; }
+.ride-canvas { color:#000; font-family:"Essay Sans",Arial,sans-serif; text-align:left; line-height:normal; }
+.ride-canvas p { margin:0; }
+.ride-canvas img { display:block; }
+@media(max-width:600px) { .work-detail { padding:56px 4vw 0; } }
