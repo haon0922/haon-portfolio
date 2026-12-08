@@ -9,6 +9,7 @@ let themeDragging = false;
 
 function setTheme(light) {
   root.dataset.theme = light ? 'light' : 'dark';
+  try { sessionStorage.setItem('portfolio-theme', root.dataset.theme); } catch {}
   themeToggles.forEach(toggle => {
     toggle.style.removeProperty('--drag-position');
     toggle.setAttribute('aria-checked', String(light));
@@ -290,3 +291,6 @@ function scheduleScroll() { if (!frame) frame = requestAnimationFrame(paintScrol
 window.addEventListener('scroll', scheduleScroll, { passive: true });
 window.addEventListener('resize', scheduleScroll, { passive: true });
 paintScroll();
+
+// Align the switch and its accessible state with the mode restored in the head.
+setTheme(root.dataset.theme === 'light');
