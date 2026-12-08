@@ -5,6 +5,7 @@ const themeToggles = document.querySelectorAll('.theme-switch');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let themeChanging = false;
+let themeDragging = false;
 
 function setTheme(light) {
   root.dataset.theme = light ? 'light' : 'dark';
@@ -38,11 +39,14 @@ async function changeTheme(toggle, light) {
   );
 
   themeChanging = true;
+  stopCursorLightFrame();
   root.classList.add('theme-changing');
-  const transition = document.startViewTransition(() => setTheme(light));
+  let transition;
+  let reveal;
   try {
+    transition = document.startViewTransition(() => setTheme(light));
     await transition.ready;
-    const reveal = root.animate(
+    reveal = root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       {
         duration: 1100,
@@ -55,17 +59,27 @@ async function changeTheme(toggle, light) {
     await transition.finished;
   } catch {
     // A skipped snapshot still completes the requested theme change.
-    transition.skipTransition();
+    transition?.skipTransition();
     setTheme(light);
   } finally {
+    // Filling animations otherwise retain their effect after playback ends.
+    reveal?.cancel();
     root.classList.remove('theme-changing');
     themeChanging = false;
+    syncCursorLight();
   }
 }
 
 function setupThemeToggle(toggle) {
   let drag = null;
   let suppressClick = false;
+  let dragFrame = 0;
+  let pendingProgress = 0;
+
+  function paintDrag() {
+    dragFrame = 0;
+    if (drag) toggle.style.setProperty('--drag-position', `${pendingProgress * 136}%`);
+  }
 
   function dragProgress(event) {
     const distance = event.clientX - drag.startX;
@@ -74,9 +88,13 @@ function setupThemeToggle(toggle) {
 
   function clearDrag() {
     const pointerId = drag.pointerId;
+    cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
     drag = null;
+    themeDragging = false;
     toggle.classList.remove('is-dragging');
     if (toggle.hasPointerCapture(pointerId)) toggle.releasePointerCapture(pointerId);
+    syncCursorLight();
   }
 
   toggle.addEventListener('pointerdown', event => {
@@ -91,16 +109,21 @@ function setupThemeToggle(toggle) {
       travel: Math.max(1, track.width * .88 - knob.width),
       moved: false
     };
+    themeDragging = true;
+    stopCursorLightFrame();
     toggle.setPointerCapture(event.pointerId);
   });
 
   toggle.addEventListener('pointermove', event => {
     if (!drag || drag.pointerId !== event.pointerId) return;
-    if (Math.abs(event.clientX - drag.startX) > 4) drag.moved = true;
+    if (!drag.moved && Math.abs(event.clientX - drag.startX) > 4) {
+      drag.moved = true;
+      toggle.classList.add('is-dragging');
+    }
     if (!drag.moved) return;
     event.preventDefault();
-    toggle.classList.add('is-dragging');
-    toggle.style.setProperty('--drag-position', `${dragProgress(event) * 136}%`);
+    pendingProgress = dragProgress(event);
+    if (!dragFrame) dragFrame = requestAnimationFrame(paintDrag);
   });
 
   toggle.addEventListener('pointerup', event => {
@@ -152,8 +175,15 @@ let lightX = 0;
 let lightY = 0;
 let lightFrame = 0;
 
+function stopCursorLightFrame() {
+  cancelAnimationFrame(lightFrame);
+  lightFrame = 0;
+}
+
 function paintCursorLight() {
   lightFrame = 0;
+  if (themeChanging || themeDragging || !pointerPresent || !finePointer.matches ||
+      root.dataset.theme !== 'light' || document.hidden) return;
   const easing = motion.matches ? 1 : .2;
   lightX += (pointerX - lightX) * easing;
   lightY += (pointerY - lightY) * easing;
@@ -167,9 +197,8 @@ function paintCursorLight() {
 function syncCursorLight() {
   const active = pointerPresent && finePointer.matches && root.dataset.theme === 'light';
   if (!active) {
-    cursorLight.classList.remove('cursor-light-active');
-    cancelAnimationFrame(lightFrame);
-    lightFrame = 0;
+    if (cursorLight.classList.contains('cursor-light-active')) cursorLight.classList.remove('cursor-light-active');
+    stopCursorLightFrame();
     return;
   }
   if (!cursorLight.classList.contains('cursor-light-active')) {
@@ -179,6 +208,11 @@ function syncCursorLight() {
     cursorLight.style.setProperty('--light-y', `${lightY}px`);
     cursorLight.classList.add('cursor-light-active');
   }
+  // Keep the background still while a full-screen snapshot or knob drag is running.
+  if (themeChanging || themeDragging) {
+    stopCursorLightFrame();
+    return;
+  }
   if (!lightFrame) lightFrame = requestAnimationFrame(paintCursorLight);
 }
 
@@ -187,7 +221,7 @@ function trackLightPointer(event) {
   pointerPresent = true;
   pointerX = event.clientX;
   pointerY = event.clientY;
-  syncCursorLight();
+  if (root.dataset.theme === 'light' && !themeChanging && !themeDragging) syncCursorLight();
 }
 
 function hideCursorLight() {
