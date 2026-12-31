@@ -1,0 +1,30 @@
+@font-face { font-family:"Essay Sans"; src:url('assets/PretendardVariable.woff2') format('woff2'); font-style:normal; font-weight:100 900; font-display:swap; }
+body { background:var(--bg); transition:none; }
+.site-header { background:var(--bg); color:var(--fg); transition:none; }
+.work-detail { padding:6.5vw 3vw 0; background:var(--bg); }
+.essay-frame { position:relative; width:100%; aspect-ratio:1920/7545; overflow:hidden; }
+.essay-frame:not(.is-ready) .essay-canvas { visibility:hidden; }
+.essay-canvas { color:#000; font-family:"Essay Sans",Arial,sans-serif; line-height:normal; text-align:left; }
+.essay-canvas p { margin:0; }
+.essay-canvas img { display:block; }
+.essay-canvas button { border:0; border-radius:0; padding:0; background:transparent; color:inherit; text-align:inherit; }
+.essay-canvas button:focus-visible,.essay-canvas [tabindex]:focus-visible,.essay-menu a:focus-visible { outline:3px solid #7878ff; outline-offset:8px; }
+.constellation-swap > .hover-asset,.back-to-top > .hover-asset { position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .2s ease-in-out; }
+.constellation-swap:hover > .hover-asset,.constellation-swap:focus > .hover-asset,.back-to-top:hover > .hover-asset,.back-to-top:focus-visible > .hover-asset { opacity:1; }
+.gradient-hover { position:absolute; inset:0; opacity:0; transition:opacity .2s ease-in-out; }
+.gradient-swap:hover > .gradient-hover,.gradient-swap:focus > .gradient-hover { opacity:1; }
+.hero-orb { transition:inset 1s ease-out,transform 1s ease-out; }
+.orb-alternate { position:absolute; inset:0; opacity:0; transition:opacity 1s ease-out; }
+.orb-original { transition:opacity 1s ease-out; }
+.hero-played .orb-original { opacity:0; }
+.hero-played .orb-alternate { opacity:1; }
+.hero-played [data-node-id="71:313"] { inset:21.76% 79.82% 56.6% 7.4%!important; transform:rotate(180deg); }
+.hero-played [data-node-id="71:303"] { inset:78.06% 63.53% 9.98% 26.77%!important; transform:rotate(180deg); }
+.hero-played [data-node-id="71:308"] { inset:17.58% 8.88% 52.99% 73.32%!important; transform:rotate(180deg); }
+.essay-menu[hidden] { display:none; }
+.essay-menu a { transition:color .3s ease-out; }
+.essay-menu a:hover { color:#000; }
+.essay-menu a:hover p { color:#000!important; }
+.essay-menu-close { cursor:pointer; }
+@media(max-width:600px) { .work-detail { padding:56px 4vw 0; } }
+@media(prefers-reduced-motion:reduce) { .essay-canvas *, .essay-canvas *::before { transition:none!important; scroll-behavior:auto!important; } }
